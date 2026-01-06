@@ -1,0 +1,46 @@
+trigger: none
+
+pool:
+  name: self-hosted-linux
+
+stages:
+- stage: Terraform_Plan
+  jobs:
+  - job: Plan
+    steps:
+    - checkout: self
+
+    - task: TerraformInstaller@1
+      inputs:
+        terraformVersion: '1.6.6'
+
+    - task: TerraformTaskV4@4
+      inputs:
+        provider: 'azurerm'
+        command: 'init'
+        backendServiceArm: 'Azure-Service-Connection'
+
+    - task: TerraformTaskV4@4
+      inputs:
+        provider: 'azurerm'
+        command: 'plan'
+        environmentServiceNameAzureRM: 'Azure-Service-Connection'
+
+- stage: Terraform_Apply
+  dependsOn: Terraform_Plan
+  approval:
+    approvals:
+      - approvalType: Manual
+        reviewers: []
+
+  jobs:
+  - job: Apply
+    steps:
+    - checkout: self
+
+    - task: TerraformTaskV4@4
+      inputs:
+        provider: 'azurerm'
+        command: 'apply'
+        environmentServiceNameAzureRM: 'Azure-Service-Connection'
+        args: '-auto-approve'
